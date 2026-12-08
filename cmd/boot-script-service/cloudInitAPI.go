@@ -35,7 +35,7 @@ import (
 
 	"github.com/openchami/bss/pkg/bssTypes"
 
-	yaml "gopkg.in/yaml.v2"
+	yaml "gopkg.in/yaml.v3"
 
 	base "github.com/Cray-HPE/hms-base"
 )
