@@ -34,8 +34,8 @@ import (
 	"time"
 
 	"github.com/OpenCHAMI/jwtauth/v5"
-	"github.com/lestrrat-go/jwx/jwk"
-	"github.com/lestrrat-go/jwx/jwt"
+	"github.com/jwx-go/jwkfetch/v4"
+	"github.com/lestrrat-go/jwx/v4/jwt"
 )
 
 var accessToken = ""
@@ -65,9 +65,7 @@ func (nc nowClock) Now() time.Time {
 
 // fetchPublicKey fetches the JWKS (JSON Key Set) needed to verify JWTs with issuer.
 func fetchPublicKey(url string) error {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	set, err := jwk.Fetch(ctx, url)
+	set, err := jwkfetch.NewClient().Fetch(context.Background(), url)
 	if err != nil {
 		return fmt.Errorf("%v", err)
 	}
@@ -237,7 +235,9 @@ func (client *OAuthClient) JWTTestAndRefresh() (err error) {
 // set to true, reason is nil, and err is nil.
 func JWTIsValid(jwtStr string) (jwtValid bool, reason, err error) {
 	var token jwt.Token
-	token, err = jwt.Parse([]byte(jwtStr))
+	// The cached client token is issued by OAuth. BSS_JWKS_URL is configured
+	// for inbound API authentication and is not necessarily that token's issuer.
+	token, err = jwt.ParseInsecure([]byte(jwtStr))
 	if err != nil {
 		err = fmt.Errorf("failed to parse JWT string: %v", err)
 		return
@@ -247,7 +247,9 @@ func JWTIsValid(jwtStr string) (jwtValid bool, reason, err error) {
 	// fields.
 	// TODO: Add full validation.
 	reason = jwt.Validate(token, jwt.WithClock(nowClock{}))
-	debugf("JWT valid between %v and %v", token.NotBefore(), token.Expiration())
+	notBefore, _ := token.NotBefore()
+	expiresAt, _ := token.Expiration()
+	debugf("JWT valid between %v and %v", notBefore, expiresAt)
 	debugf("Current time: %v", time.Now())
 	if reason == nil {
 		jwtValid = true
