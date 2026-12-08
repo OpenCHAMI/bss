@@ -17,18 +17,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
 
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-tags: 1
+          fetch-depth: 1
+
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
-
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-tags: 1
-          fetch-depth: 1
 
       - name: Install dependencies
         run: go get ./boot-script-service ./bss-init
